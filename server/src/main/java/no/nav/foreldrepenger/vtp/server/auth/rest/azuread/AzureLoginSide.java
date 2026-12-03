@@ -24,12 +24,14 @@ final class AzureLoginSide {
         if (ansatte.isEmpty()) {
             innhold.append("<div class=\"tom\">Ingen ansatte er konfigurert i VTP. Sett <code>VTP_ANSATTE</code> og <code>VTP_GRUPPER</code>.</div>\n");
         } else {
-            innhold.append(ansatte.stream()
+            innhold.append("<div class=\"rutenett\">\n")
+                    .append(ansatte.stream()
                     .sorted(Comparator.comparing(NavAnsatt::ident, String.CASE_INSENSITIVE_ORDER))
                     .map(a -> kort(location, a))
-                    .collect(Collectors.joining("\n")));
+                    .collect(Collectors.joining("\n")))
+                    .append("\n</div>\n");
         }
-        return LoginSideHtml.side("Velg saksbehandler", innhold.toString());
+        return LoginSideHtml.side("Velg saksbehandler", innhold.toString(), true);
     }
 
     private static String kort(URI location, NavAnsatt ansatt) {
@@ -44,12 +46,12 @@ final class AzureLoginSide {
                 .map(r -> "<li><strong>%s:</strong> %s</li>".formatted(escape(r.kortnavn()), escape(r.beskrivelse())))
                 .collect(Collectors.joining());
         return """
-                <div class="kort">
-                  <h2><a class="logginn" href="%s">%s</a></h2>
+                <a class="kort klikkbar" href="%s">
+                  <h2>%s</h2>
                   <div class="meta">Ident <code>%s</code> · Enhet <code>%s</code></div>
                   <ul class="merkelapper">%s</ul>
-                  <ul class="meta">%s</ul>
-                </div>""".formatted(escape(lenke), escape(ansatt.displayName()), escape(ansatt.ident()),
+                  <ul class="meta beskrivelser">%s</ul>
+                </a>""".formatted(escape(lenke), escape(ansatt.displayName()), escape(ansatt.ident()),
                 escape(ansatt.streetAddress()), merkelapper, beskrivelser);
     }
 }

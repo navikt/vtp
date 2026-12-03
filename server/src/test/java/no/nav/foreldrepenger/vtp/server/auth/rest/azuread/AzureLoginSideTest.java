@@ -30,7 +30,8 @@ class AzureLoginSideTest {
         var html = AzureLoginSide.html(URI.create("http://localhost/callback?state=abc"), List.of(beslutter, saksbehandler));
 
         assertThat(html).contains("Birger &lt;Beslutter&gt;").doesNotContain("Birger <Beslutter>");
-        assertThat(html).contains("http://localhost/callback?state=abc&amp;code=B123456");
+        assertThat(html).contains("<a class=\"kort klikkbar\" href=\"http://localhost/callback?state=abc&amp;code=B123456\">");
+        assertThat(html).contains("<main class=\"bred\">").contains("class=\"rutenett\"");
         assertThat(html).contains("Kan godkjenne vedtak i totrinnskontroll");
         assertThat(html.indexOf("A123456")).isLessThan(html.indexOf("B123456"));
         assertThat(html.indexOf(">Saksbehandler<", html.indexOf("B123456"))).isLessThan(html.indexOf(">Beslutter<", html.indexOf("B123456")));

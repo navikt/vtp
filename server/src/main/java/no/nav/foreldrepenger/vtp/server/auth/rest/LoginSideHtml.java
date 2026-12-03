@@ -8,6 +8,14 @@ public final class LoginSideHtml {
     private static final String CSS = """
             body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f3f4f6; color: #1f2937; }
             main { max-width: 960px; margin: 0 auto; padding: 24px; }
+            main.bred { max-width: 1600px; }
+            .rutenett { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+            .rutenett .kort { margin-bottom: 0; }
+            a.kort.klikkbar { display: block; color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+            a.kort.klikkbar h2 { color: #0056b4; }
+            a.kort.klikkbar:hover, a.kort.klikkbar:focus-visible { border-color: #0056b4; box-shadow: 0 0 0 2px #0056b4; outline: none; }
+            a.kort.klikkbar:hover h2 { text-decoration: underline; }
+            .kort ul.beskrivelser { margin: 8px 0 0; padding-left: 18px; }
             h1 { font-size: 1.6rem; margin: 0 0 4px; }
             p.ingress { margin: 0 0 20px; color: #4b5563; }
             .kort { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 14px 18px; margin-bottom: 12px; }
@@ -32,6 +40,10 @@ public final class LoginSideHtml {
     }
 
     public static String side(String tittel, String innhold) {
+        return side(tittel, innhold, false);
+    }
+
+    public static String side(String tittel, String innhold, boolean bred) {
         return """
                 <!DOCTYPE html>
                 <html lang="no">
@@ -42,12 +54,12 @@ public final class LoginSideHtml {
                 <style>%s</style>
                 </head>
                 <body>
-                <main>
+                <main%s>
                 %s
                 </main>
                 </body>
                 </html>
-                """.formatted(escape(tittel), CSS, innhold);
+                """.formatted(escape(tittel), CSS, bred ? " class=\"bred\"" : "", innhold);
     }
 
     public static String escape(Object verdi) {
