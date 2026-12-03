@@ -71,6 +71,14 @@ public class TestscenarioRestTjeneste {
     }
 
     @GET
+    @Path("/personer")
+    @Produces(MediaType.APPLICATION_JSON)
+    // Oversikt over personer i minnet (nyeste først) – nyttig for å finne fnr til innlogging i selvbetjeningsappene
+    public Response hentPersoner() {
+        return Response.ok(PersonOversikt.allePersoner()).build();
+    }
+
+    @GET
     @Path("/alleidenter")
     @Produces(MediaType.APPLICATION_JSON)
     public Response hentInitialiserteCaser() {

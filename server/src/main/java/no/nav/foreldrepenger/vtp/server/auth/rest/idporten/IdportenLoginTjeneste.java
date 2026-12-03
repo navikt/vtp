@@ -6,6 +6,7 @@ import static no.nav.foreldrepenger.vtp.server.auth.rest.Oauth2RequestParameterN
 import static no.nav.foreldrepenger.vtp.server.auth.rest.azuread.AzureAdRestTjeneste.isNotNullAndBlank;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,6 +25,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import no.nav.foreldrepenger.vtp.server.MockServer;
+import no.nav.foreldrepenger.vtp.server.api.scenario.PersonOversikt;
 import no.nav.foreldrepenger.vtp.server.auth.rest.JsonWebKeyHelper;
 import no.nav.foreldrepenger.vtp.server.auth.rest.Oauth2AccessTokenResponse;
 
@@ -83,29 +85,8 @@ public class IdportenLoginTjeneste {
             location.queryParam(NONCE, nonce);
         }
 
-        location.build();
-        String html = """
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-                    <title>Velg bruker</title>
-                    </head>
-                        <body>
-                        <div style="text-align:center;width:100%%;">
-                           <caption><h3>Fødselsnummer:</h3></caption>
-                            <form action="%s" method="get">
-                              <input type="hidden" name="state" value="%s" />
-                              <input type="hidden" name="nounce" value="%s" />
-                              <input type="text" name="code" />
-                              <input type="submit" value="Token, takk!" />
-                            </form>
-                        </div>
-                    </body>
-                    </html>
-                """;
-
-        return Response.ok(String.format(html, location, state, nonce), MediaType.TEXT_HTML).build();
+        var html = IdportenLoginSide.html(location.build(), state, nonce, PersonOversikt.scenarioer(), LocalDate.now());
+        return Response.ok(html, MediaType.TEXT_HTML_TYPE.withCharset("UTF-8")).build();
     }
 
     @POST

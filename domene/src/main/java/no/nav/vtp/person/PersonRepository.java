@@ -1,11 +1,13 @@
 package no.nav.vtp.person;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -18,13 +20,30 @@ import no.nav.vtp.person.personopplysninger.Familierelasjon;
 public class PersonRepository {
 
     private static final Map<String, Person> PERSONER = new ConcurrentHashMap<>();
+    private static final Map<String, Long> REGISTRERINGSREKKEFØLGE = new ConcurrentHashMap<>();
+    private static final AtomicLong SEKVENS = new AtomicLong();
 
     public static Set<String> alleIdenter() {
         return PERSONER.keySet();
     }
 
+    /**
+     * Alle personer sortert med sist registrerte først. Oppdateringer av en eksisterende person endrer ikke rekkefølgen.
+     */
+    public static List<Person> allePersonerNyesteFørst() {
+        return PERSONER.values().stream()
+                .sorted(Comparator.comparingLong(PersonRepository::registreringsrekkefølge).reversed())
+                .toList();
+    }
+
+    public static long registreringsrekkefølge(Person person) {
+        return REGISTRERINGSREKKEFØLGE.getOrDefault(person.personopplysninger().identifikator().value(), 0L);
+    }
+
     public static void leggTilPerson(Person person) {
-        PERSONER.put(person.personopplysninger().identifikator().value(), person);
+        var ident = person.personopplysninger().identifikator().value();
+        REGISTRERINGSREKKEFØLGE.computeIfAbsent(ident, i -> SEKVENS.incrementAndGet());
+        PERSONER.put(ident, person);
     }
 
     public static void leggTilPersoner(List<Person> personer) {
