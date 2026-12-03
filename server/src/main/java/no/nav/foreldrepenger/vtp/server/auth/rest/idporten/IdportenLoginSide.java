@@ -7,14 +7,18 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import jakarta.ws.rs.core.UriBuilder;
+import no.nav.foreldrepenger.vtp.server.api.scenario.PersonOversikt.ArbeidsforholdDto;
 import no.nav.foreldrepenger.vtp.server.api.scenario.PersonOversikt.PersonOppsummeringDto;
 import no.nav.foreldrepenger.vtp.server.api.scenario.PersonOversikt.ScenarioDto;
 import no.nav.foreldrepenger.vtp.server.auth.rest.LoginSideHtml;
+import no.nav.vtp.person.personopplysninger.Landkode;
 
 final class IdportenLoginSide {
 
@@ -80,16 +84,21 @@ final class IdportenLoginSide {
         if (p.fødselsdato() != null) {
             meta.add("født %s (%d år)".formatted(p.fødselsdato(), Period.between(p.fødselsdato(), idag).getYears()));
         }
+        if (p.sivilstand() != null && !"UOPPGITT".equals(p.sivilstand())) {
+            meta.add(escape(p.sivilstand().toLowerCase(Locale.ROOT).replace('_', ' ')));
+        }
         return """
                 <div class="person">
                   <h2><a class="logginn" href="%s">%s</a></h2>
                   <div class="meta">%s</div>
                   <ul class="merkelapper">%s</ul>
-                </div>""".formatted(escape(lenke(location, p.fnr())), escape(visningsnavn(p)), String.join(" · ", meta), merkelapper(p, iScenarioet));
+                </div>""".formatted(escape(lenke(location, p.fnr())), escape(visningsnavn(p)), String.join(" · ", meta),
+                merkelapper(p, iScenarioet, idag));
     }
 
-    private static String merkelapper(PersonOppsummeringDto p, Set<String> iScenarioet) {
+    private static String merkelapper(PersonOppsummeringDto p, Set<String> iScenarioet, LocalDate idag) {
         var lapper = new ArrayList<String>();
+        // Avvik fra "normalen" først
         if ("STRENGT_FORTROLIG".equals(p.adressebeskyttelse())) {
             lapper.add(lapp("Kode 6", true));
         } else if ("FORTROLIG".equals(p.adressebeskyttelse())) {
@@ -101,10 +110,25 @@ final class IdportenLoginSide {
         if (p.dødsdato() != null) {
             lapper.add(lapp("Død " + p.dødsdato(), true));
         }
-        lapper.add(lapp(p.antallArbeidsforhold() + " arbeidsforhold", false));
-        if (p.antallYtelser() > 0) {
-            lapper.add(lapp(p.antallYtelser() + " ytelser", false));
+        if (p.personstatus() != null && !"BOSA".equals(p.personstatus()) && !("DØD".equals(p.personstatus()) && p.dødsdato() != null)) {
+            lapper.add(lapp(PERSONSTATUS.getOrDefault(p.personstatus(), "Personstatus " + p.personstatus()), true));
         }
+        if (p.bostedsland() != null && !Landkode.NORGE.equals(p.bostedsland())) {
+            lapper.add(lapp("Bosatt i " + p.bostedsland(), true));
+        }
+        p.statsborgerskap().stream()
+                .filter(land -> !Landkode.NORGE.equals(land))
+                .forEach(land -> lapper.add(lapp("Statsborger " + land, true)));
+        p.medlemskapsunntak().forEach(m -> lapper.add(lapp("MEDL-unntak " + tekst(m.land()) + " " + periode(m.fom(), m.tom()), true)));
+
+        // Arbeid og inntekt
+        p.arbeidsforhold().forEach(a -> lapper.add(lapp(arbeidsforhold(a, idag), false)));
+        p.næringer().forEach(n -> lapper.add(lapp("Selvstendig næringsdrivende: " + tekst(n.navn() != null ? n.navn() : n.orgnummer()), false)));
+        if (p.arbeidsforhold().isEmpty() && p.næringer().isEmpty()) {
+            lapper.add("<li class=\"merkelapp noytral\">Ingen arbeidsforhold</li>");
+        }
+        p.ytelser().forEach(y -> lapper.add(lapp(ytelse(y.type()) + " " + periode(y.fom(), y.tom()), false)));
+
         // Relasjoner innad i scenarioet er implisitt gjennom grupperingen – vis bare de som peker ut av kortet
         p.relasjoner().stream()
                 .filter(r -> !iScenarioet.contains(r.fnr()))
@@ -113,17 +137,88 @@ final class IdportenLoginSide {
         return String.join("", lapper);
     }
 
+    private static final Map<String, String> PERSONSTATUS = Map.of(
+            "UTVA", "Utvandret",
+            "DØD", "Død",
+            "FOSV", "Forsvunnet",
+            "UTPE", "Utgått person",
+            "UREG", "Uregistrert",
+            "ADNR", "D-nummer",
+            "ABNR", "Aktivt BNR",
+            "UTAN", "Uten fast bopel",
+            "FØDR", "Fødselsregistrert",
+            "UFUL", "Ufullstendig fødselsnr");
+
+    private static String arbeidsforhold(ArbeidsforholdDto a, LocalDate idag) {
+        var prefiks = switch (a.type() == null ? "" : a.type()) {
+            case "FRILANSER_OPPDRAGSTAKER_MED_MER" -> "Frilans: ";
+            case "MARITIMT_ARBEIDSFORHOLD" -> "Maritimt: ";
+            case "FORENKLET_OPPGJØRSORDNING" -> "Forenklet oppgjør: ";
+            default -> "";
+        };
+        var sb = new StringBuilder(prefiks).append(tekst(a.arbeidsgiver()));
+        if (a.stillingsprosent() != null) {
+            sb.append(' ').append(a.stillingsprosent()).append(" %");
+        }
+        if (a.tom() != null && a.tom().isBefore(idag)) {
+            sb.append(" (avsluttet ").append(a.tom()).append(')');
+        } else if (a.fom() != null && a.fom().isAfter(idag)) {
+            sb.append(" (starter ").append(a.fom()).append(')');
+        }
+        if (a.gjeldendePermisjon() != null) {
+            sb.append(" – ").append(a.gjeldendePermisjon().toLowerCase(Locale.ROOT).replace('_', ' '));
+        }
+        return sb.toString();
+    }
+
+    private static String ytelse(String type) {
+        if (type == null) {
+            return "Ytelse";
+        }
+        var t = type.toLowerCase(Locale.ROOT).replace('_', ' ');
+        return t.length() <= 3 ? type : Character.toUpperCase(t.charAt(0)) + t.substring(1);
+    }
+
+    private static String periode(LocalDate fom, LocalDate tom) {
+        if (fom == null && tom == null) {
+            return "";
+        }
+        return "%s–%s".formatted(fom == null ? "" : fom, tom == null ? "" : tom);
+    }
+
+    private static String tekst(String verdi) {
+        return verdi == null ? "ukjent" : verdi;
+    }
+
     private static String lapp(String tekst, boolean advarsel) {
         return "<li class=\"merkelapp%s\">%s</li>".formatted(advarsel ? " advarsel" : "", escape(tekst));
     }
 
     private static String øvrigPerson(URI location, PersonOppsummeringDto p, LocalDate idag) {
-        var alder = p.fødselsdato() == null ? "" : ", født " + p.fødselsdato();
-        if (p.fødselsdato() != null && p.fødselsdato().isAfter(idag)) {
-            alder = ", termin " + p.fødselsdato();
+        var detaljer = new ArrayList<String>();
+        if (p.rolle() != null) {
+            detaljer.add(p.rolle());
         }
-        return "<a href=\"%s\">%s</a> (%s%s)".formatted(escape(lenke(location, p.fnr())), escape(visningsnavn(p)),
-                escape(p.rolle()), escape(alder));
+        var fd = p.fødselsdato();
+        if (fd != null && fd.isAfter(idag)) {
+            detaljer.add("ufødt, termin " + fd);
+        } else if (fd != null) {
+            detaljer.add("født " + fd + " (" + alder(fd, idag) + ")");
+        }
+        if (p.dødsdato() != null) {
+            detaljer.add("død " + p.dødsdato());
+        }
+        return "<a href=\"%s\">%s</a> (%s)".formatted(escape(lenke(location, p.fnr())), escape(visningsnavn(p)),
+                escape(String.join(", ", detaljer)));
+    }
+
+    private static String alder(LocalDate fødselsdato, LocalDate idag) {
+        var periode = Period.between(fødselsdato, idag);
+        if (periode.getYears() >= 2) {
+            return periode.getYears() + " år";
+        }
+        var måneder = periode.toTotalMonths();
+        return måneder > 0 ? måneder + " mnd" : periode.getDays() + " dager";
     }
 
     private static String visningsnavn(PersonOppsummeringDto p) {
