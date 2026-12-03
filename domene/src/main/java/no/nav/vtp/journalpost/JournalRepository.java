@@ -15,7 +15,5 @@ public interface JournalRepository {
 
     Optional<JournalpostModell> finnJournalpostMedJournalpostId(String journalpostId);
 
-    List<JournalpostModell> alleJournalposter();
-
     String leggTilJournalpost(JournalpostModell journalpostModell);
 }

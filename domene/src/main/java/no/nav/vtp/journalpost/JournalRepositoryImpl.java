@@ -61,11 +61,6 @@ public class JournalRepositoryImpl implements JournalRepository {
     }
 
     @Override
-    public List<JournalpostModell> alleJournalposter() {
-        return List.copyOf(journalposter.values());
-    }
-
-    @Override
     public Optional<JournalpostModell> finnJournalpostMedJournalpostId(String journalpostId) {
         return Optional.ofNullable(journalposter.getOrDefault(journalpostId, null));
     }

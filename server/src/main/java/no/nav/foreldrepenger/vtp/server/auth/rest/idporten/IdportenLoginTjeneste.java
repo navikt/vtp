@@ -6,7 +6,6 @@ import static no.nav.foreldrepenger.vtp.server.auth.rest.Oauth2RequestParameterN
 import static no.nav.foreldrepenger.vtp.server.auth.rest.azuread.AzureAdRestTjeneste.isNotNullAndBlank;
 
 import java.net.URI;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -85,7 +84,7 @@ public class IdportenLoginTjeneste {
             location.queryParam(NONCE, nonce);
         }
 
-        var html = IdportenLoginSide.html(location.build(), state, nonce, PersonOversikt.scenarioer(), LocalDate.now());
+        var html = IdportenLoginSide.html(location.build(), state, nonce, PersonOversikt.scenarioer());
         return Response.ok(html, MediaType.TEXT_HTML_TYPE.withCharset("UTF-8")).build();
     }
 

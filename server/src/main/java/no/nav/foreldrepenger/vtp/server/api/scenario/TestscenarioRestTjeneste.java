@@ -71,17 +71,9 @@ public class TestscenarioRestTjeneste {
     }
 
     @GET
-    @Path("/personer")
-    @Produces(MediaType.APPLICATION_JSON)
-    // Oversikt over personer i minnet (nyeste først) – nyttig for å finne fnr til innlogging i selvbetjeningsappene
-    public Response hentPersoner() {
-        return Response.ok(PersonOversikt.allePersoner()).build();
-    }
-
-    @GET
     @Path("/scenarioer")
     @Produces(MediaType.APPLICATION_JSON)
-    // Personer gruppert per testscenario (familie), nyeste først – brukes av testdata-modalen i fp-frontend lokalt
+    // Personer gruppert per testscenario (familie), nyeste først – brukes av testdata-modalen i fp-frontend lokalt og for å finne fnr
     public Response hentScenarioer() {
         return Response.ok(PersonOversikt.scenarioer()).build();
     }
