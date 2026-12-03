@@ -6,9 +6,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import no.nav.foreldrepenger.vtp.kontrakter.journalpost.JournalpostBruker;
+import no.nav.foreldrepenger.vtp.kontrakter.journalpost.JournalpostModell;
+import no.nav.foreldrepenger.vtp.kontrakter.journalpost.koder.BrukerType;
 import no.nav.vtp.person.PersonRepository;
 import no.nav.vtp.person.personopplysninger.Adressebeskyttelse;
 import no.nav.vtp.person.personopplysninger.Familierelasjon.Relasjon;
@@ -55,5 +59,29 @@ class PersonOversiktTest {
                 .filter(f -> f.startsWith("5555555555"))
                 .toList();
         assertThat(identer).containsExactly("55555555552", "55555555551");
+    }
+
+    @Test
+    void saksnummerHentesFraJournalposterPåFnrOgAktørId() {
+        var mor = person("11111111111", "Mor", Rolle.MOR, Kjønn.K, LocalDate.of(1990, 1, 1), Adressebeskyttelse.UGRADERT);
+        var journalposter = List.of(
+                journalpost("11111111111", BrukerType.FNR, "352"),
+                journalpost("9911111111111", BrukerType.AKTOERID, "351"),
+                journalpost("9911111111111", BrukerType.AKTOERID, "352"),
+                journalpost("11111111111", BrukerType.FNR, null),
+                journalpost("22222222222", BrukerType.FNR, "999"));
+
+        var saksnummer = PersonOversikt.saksnummerPerIdent(journalposter);
+        var dto = PersonOversikt.allePersoner(List.of(mor), saksnummer).getFirst();
+
+        assertThat(dto.saksnummer()).containsExactly("351", "352");
+        assertThat(PersonOversikt.allePersoner(List.of(mor), Map.of()).getFirst().saksnummer()).isEmpty();
+    }
+
+    private static JournalpostModell journalpost(String ident, BrukerType type, String sakId) {
+        var jp = new JournalpostModell();
+        jp.setBruker(new JournalpostBruker(ident, type));
+        jp.setSakId(sakId);
+        return jp;
     }
 }
