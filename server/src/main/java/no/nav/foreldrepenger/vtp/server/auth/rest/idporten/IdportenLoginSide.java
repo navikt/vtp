@@ -7,7 +7,9 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.ws.rs.core.UriBuilder;
 import no.nav.foreldrepenger.vtp.server.api.scenario.PersonOversikt.PersonOppsummeringDto;
@@ -53,7 +55,10 @@ final class IdportenLoginSide {
     private static String kort(URI location, ScenarioDto scenario, LocalDate idag) {
         var personer = scenario.innloggbare().isEmpty() ? scenario.øvrige() : scenario.innloggbare();
         var øvrige = scenario.innloggbare().isEmpty() ? List.<PersonOppsummeringDto>of() : scenario.øvrige();
-        var rader = personer.stream().map(p -> personRad(location, p, idag)).collect(Collectors.joining("\n"));
+        var iScenarioet = Stream.concat(scenario.innloggbare().stream(), scenario.øvrige().stream())
+                .map(PersonOppsummeringDto::fnr)
+                .collect(Collectors.toSet());
+        var rader = personer.stream().map(p -> personRad(location, p, idag, iScenarioet)).collect(Collectors.joining("\n"));
         var øvrigeHtml = øvrige.isEmpty() ? "" : "<div class=\"meta\">Øvrige i scenarioet: %s</div>".formatted(
                 øvrige.stream().map(p -> øvrigPerson(location, p, idag)).collect(Collectors.joining(", ")));
         return """
@@ -63,7 +68,7 @@ final class IdportenLoginSide {
                 </div>""".formatted(rader, øvrigeHtml);
     }
 
-    private static String personRad(URI location, PersonOppsummeringDto p, LocalDate idag) {
+    private static String personRad(URI location, PersonOppsummeringDto p, LocalDate idag, Set<String> iScenarioet) {
         var meta = new ArrayList<String>();
         meta.add("Fnr <code>%s</code>".formatted(escape(p.fnr())));
         if (p.rolle() != null) {
@@ -80,10 +85,10 @@ final class IdportenLoginSide {
                   <h2><a class="logginn" href="%s">%s</a></h2>
                   <div class="meta">%s</div>
                   <ul class="merkelapper">%s</ul>
-                </div>""".formatted(escape(lenke(location, p.fnr())), escape(visningsnavn(p)), String.join(" · ", meta), merkelapper(p));
+                </div>""".formatted(escape(lenke(location, p.fnr())), escape(visningsnavn(p)), String.join(" · ", meta), merkelapper(p, iScenarioet));
     }
 
-    private static String merkelapper(PersonOppsummeringDto p) {
+    private static String merkelapper(PersonOppsummeringDto p, Set<String> iScenarioet) {
         var lapper = new ArrayList<String>();
         if ("STRENGT_FORTROLIG".equals(p.adressebeskyttelse())) {
             lapper.add(lapp("Kode 6", true));
@@ -100,8 +105,11 @@ final class IdportenLoginSide {
         if (p.antallYtelser() > 0) {
             lapper.add(lapp(p.antallYtelser() + " ytelser", false));
         }
-        p.relasjoner().forEach(r -> lapper.add("<li class=\"merkelapp noytral\">%s: %s</li>".formatted(
-                escape(r.relasjon()), escape(r.navn() != null ? r.navn() : r.fnr()))));
+        // Relasjoner innad i scenarioet er implisitt gjennom grupperingen – vis bare de som peker ut av kortet
+        p.relasjoner().stream()
+                .filter(r -> !iScenarioet.contains(r.fnr()))
+                .forEach(r -> lapper.add("<li class=\"merkelapp noytral\">%s: %s</li>".formatted(
+                        escape(r.relasjon()), escape(r.navn() != null ? r.navn() : r.fnr()))));
         return String.join("", lapper);
     }
 
