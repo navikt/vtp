@@ -54,7 +54,6 @@ public final class LoginSideHtml {
             .kort a.logginn { font-weight: 600; }
 
             .meta { color: var(--ax-text-subtle); font-size: .875rem; margin-bottom: var(--ax-space-8); }
-            .kort ul.beskrivelser { margin: var(--ax-space-12) 0 0; padding-left: var(--ax-space-20); }
             .person { padding: var(--ax-space-12) 0; border-top: 1px solid var(--ax-border-subtleA); }
             .person:first-child { border-top: none; padding-top: 0; }
 
