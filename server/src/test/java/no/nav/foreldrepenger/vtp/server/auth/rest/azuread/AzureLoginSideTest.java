@@ -14,14 +14,7 @@ import no.nav.vtp.ansatt.NavGruppe;
 class AzureLoginSideTest {
 
     @Test
-    void oversetterKjenteGrupperOgFallbackForUkjente() {
-        assertThat(AnsattRettigheter.forGruppe("0000-GA-fpsak-beslutter").kortnavn()).isEqualTo("Beslutter");
-        assertThat(AnsattRettigheter.forGruppe("0000-ga-strengt_fortrolig_adresse").kortnavn()).isEqualTo("Kode 6");
-        assertThat(AnsattRettigheter.forGruppe("0000-GA-noe-nytt").kortnavn()).isEqualTo("0000-GA-noe-nytt");
-    }
-
-    @Test
-    void viserRettigheterSortertOgEscaper() {
+    void viserRåGruppenavnOgEscaper() {
         var beslutter = new NavAnsatt("B123456", UUID.randomUUID(), "Birger <Beslutter>", "Birger", "Beslutter", "b@example.com", "4867",
                 List.of(new NavGruppe(UUID.randomUUID(), "0000-GA-fpsak-beslutter"), new NavGruppe(UUID.randomUUID(), "0000-GA-fpsak-saksbehandler")));
         var saksbehandler = new NavAnsatt("A123456", UUID.randomUUID(), "Sara", "Sara", "Saksbehandler", "s@example.com", "4867",
@@ -32,8 +25,7 @@ class AzureLoginSideTest {
         assertThat(html).contains("Birger &lt;Beslutter&gt;").doesNotContain("Birger <Beslutter>")
                 .contains("<a class=\"kort klikkbar\" href=\"http://localhost/callback?state=abc&amp;code=B123456\">")
                 .contains("<main class=\"bred\">").contains("class=\"rutenett\"")
-                .contains("Kan godkjenne vedtak i totrinnskontroll");
+                .contains("<li class=\"merkelapp\">0000-GA-fpsak-beslutter</li>");
         assertThat(html.indexOf("A123456")).isLessThan(html.indexOf("B123456"));
-        assertThat(html.indexOf(">Saksbehandler<", html.indexOf("B123456"))).isLessThan(html.indexOf(">Beslutter<", html.indexOf("B123456")));
     }
 }
