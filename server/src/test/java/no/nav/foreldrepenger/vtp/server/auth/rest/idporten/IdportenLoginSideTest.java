@@ -28,13 +28,13 @@ class IdportenLoginSideTest {
 
         var html = IdportenLoginSide.html(LOCATION, "s1", "n1", PersonOversikt.scenarioer(List.of(mor, barn), LocalDate.of(2026, 12, 3)));
 
-        assertThat(html).contains("href=\"http://localhost:9100/oauth2/callback?state=s1&amp;nonce=n1&amp;code=11111111111\"");
-        assertThat(html).contains("Mor Testesen").contains("36 år").contains("<li class=\"merkelapp advarsel\">Kode 6</li>");
-        assertThat(html).contains("action=\"http://localhost:9100/oauth2/callback\"")
+        assertThat(html).contains("href=\"http://localhost:9100/oauth2/callback?state=s1&amp;nonce=n1&amp;code=11111111111\"")
+                .contains("Mor Testesen").contains("36 år").contains("<li class=\"merkelapp advarsel\">Kode 6</li>")
+                .contains("action=\"http://localhost:9100/oauth2/callback\"")
                 .contains("name=\"state\" value=\"s1\"")
                 .contains("name=\"nonce\" value=\"n1\"")
-                .doesNotContain("nounce");
-        assertThat(html).contains("Øvrige i scenarioet").contains("code=33333333333");
+                .doesNotContain("nounce")
+                .contains("Øvrige i scenarioet").contains("code=33333333333");
     }
 
     @Test
