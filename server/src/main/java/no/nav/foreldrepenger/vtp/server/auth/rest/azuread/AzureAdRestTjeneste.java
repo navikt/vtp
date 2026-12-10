@@ -11,13 +11,11 @@ import static no.nav.foreldrepenger.vtp.server.auth.rest.Oauth2RequestParameterN
 import static no.nav.foreldrepenger.vtp.server.auth.rest.Oauth2RequestParameterNames.STATE;
 import static no.nav.foreldrepenger.vtp.server.auth.rest.azuread.AzureOidcTokenGenerator.azureClientCredentialsToken;
 
-import java.net.URI;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -185,36 +183,7 @@ public class AzureAdRestTjeneste {
     }
 
     public static Response authorizeHtmlPage(UriBuilder location) {
-        var htmlSideForInnlogging = String.format("""
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-                    <title>Velg bruker</title>
-                    </head>
-                        <body>
-                        <div style="text-align:center;width:100%%;">
-                            <caption><h3>Velg bruker:</h3></caption>
-                            <table>
-                                <tbody>
-                                    %s
-                                </tbody>
-                            </table>
-                        </div>
-                    </body>
-                    </html>
-                """, leggTilRaderITabellMedRedirectTilInnloggingAvSamtligeAnsatte(location));
-        return Response.ok(htmlSideForInnlogging, MediaType.TEXT_HTML).build();
-    }
-
-    private static String leggTilRaderITabellMedRedirectTilInnloggingAvSamtligeAnsatte(UriBuilder location) {
-        return AnsatteIndeks.alleAnsatte().stream()
-                .map(ansatt -> leggTilRadITabell(location.build(), ansatt))
-                .collect(Collectors.joining("\n"));
-    }
-
-    private static String leggTilRadITabell(URI location, NavAnsatt ansatt) {
-        var redirectForInnloggingAvAnsatt = fromUri(location).queryParam(CODE, ansatt.ident()).build();
-        return String.format("<tr><a href=\"%s\"><h1>%s</h1></a></tr>", redirectForInnloggingAvAnsatt, ansatt.displayName());
+        var html = AzureLoginSide.html(location.build(), AnsatteIndeks.alleAnsatte());
+        return Response.ok(html, MediaType.TEXT_HTML_TYPE.withCharset("UTF-8")).build();
     }
 }

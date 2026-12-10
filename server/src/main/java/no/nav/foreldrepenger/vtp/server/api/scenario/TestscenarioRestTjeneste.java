@@ -71,6 +71,14 @@ public class TestscenarioRestTjeneste {
     }
 
     @GET
+    @Path("/scenarioer")
+    @Produces(MediaType.APPLICATION_JSON)
+    // Personer gruppert per testscenario (familie), nyeste først – brukes av testdata-modalen i fp-frontend lokalt og for å finne fnr
+    public Response hentScenarioer() {
+        return Response.ok(PersonOversikt.scenarioer()).build();
+    }
+
+    @GET
     @Path("/alleidenter")
     @Produces(MediaType.APPLICATION_JSON)
     public Response hentInitialiserteCaser() {
