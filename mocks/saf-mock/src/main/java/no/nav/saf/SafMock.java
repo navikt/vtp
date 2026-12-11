@@ -16,7 +16,6 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -37,8 +36,7 @@ public class SafMock {
     private static final String NAV_CALLID = "Nav-Callid";
     private static final String NAV_CONSUMER_ID = "Nav-Consumer-Id";
 
-    @Context
-    private JournalRepository journalRepository;
+    private final JournalRepository journalRepository;
 
     private final GraphQLTjeneste graphQLTjeneste;
 

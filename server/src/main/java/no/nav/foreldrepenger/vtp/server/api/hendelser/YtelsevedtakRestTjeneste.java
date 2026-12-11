@@ -11,7 +11,6 @@ import org.slf4j.LoggerFactory;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import no.nav.abakus.vedtak.ytelse.Aktør;
@@ -35,12 +34,6 @@ public class YtelsevedtakRestTjeneste {
 
     private static final String VEDTAK_TOPIC = "teamforeldrepenger.familie-vedtakfattet-v1";
 
-    @Context
-    private LocalKafkaProducer localKafkaProducer;
-
-    public YtelsevedtakRestTjeneste() {
-    }
-
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     public Response sendYtelsevedtak(YtelsevedtakDto dto) {
@@ -48,7 +41,7 @@ public class YtelsevedtakRestTjeneste {
         var json = byggYtelseV1Json(dto, key);
         LOG.info("Publiserer {} vedtak for fnr {} ({} - {}, {}%) på topic {}",
                 dto.ytelseType(), dto.fnr(), dto.fom(), dto.tom(), dto.utbetalingsgrad(), VEDTAK_TOPIC);
-        localKafkaProducer.sendMelding(VEDTAK_TOPIC, key, json);
+        LocalKafkaProducer.getInstance().sendMelding(VEDTAK_TOPIC, key, json);
         return Response.status(Response.Status.CREATED).build();
     }
 
