@@ -11,7 +11,6 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import no.nav.dokarkiv.dto.AvsluttSakRequest;
 import no.nav.dokarkiv.dto.FerdigstillJournalpostRequest;
@@ -28,6 +27,7 @@ import no.nav.foreldrepenger.vtp.kontrakter.journalpost.koder.Journalstatus;
 import no.nav.foreldrepenger.vtp.kontrakter.journalpost.koder.Mottakskanal;
 import no.nav.foreldrepenger.vtp.kontrakter.journalpost.koder.Sakstatus;
 import no.nav.vtp.journalpost.JournalRepository;
+import no.nav.vtp.journalpost.JournalRepositoryImpl;
 
 // Ref: https://confluence.adeo.no/display/BOA/Oversikt+over+Joark-+og+dokarkiv-tjenester
 @Path("/dokarkiv/rest/journalpostapi/v1")
@@ -35,11 +35,7 @@ public class JournalpostMock {
     private static final Logger LOG = LoggerFactory.getLogger(JournalpostMock.class);
     private static final JournalpostMapper journalpostMapper = JournalpostMapper.getInstance();
 
-    @Context
-    JournalRepository journalRepository;
-
-    @Context
-    private LocalKafkaProducer localKafkaProducer;
+    private final JournalRepository journalRepository = JournalRepositoryImpl.getInstance();
 
 
     @POST
@@ -78,7 +74,7 @@ public class JournalpostMock {
     private void opprettJournalføringsHendelse(JournalpostModell journalpostModell, Journalstatus journalStatus) {
         journalpostModell.setJournalStatus(journalStatus);
 
-        var journalforingHendelseSender = new JournalforingHendelseSender(localKafkaProducer);
+        var journalforingHendelseSender = new JournalforingHendelseSender(LocalKafkaProducer.getInstance());
         journalforingHendelseSender.leggTilJournalføringHendelsePåKafka(journalpostModell);
     }
 

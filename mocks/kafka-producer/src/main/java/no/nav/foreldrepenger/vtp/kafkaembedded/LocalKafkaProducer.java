@@ -21,10 +21,18 @@ import no.nav.foreldrepenger.util.KeystoreUtils;
 public class LocalKafkaProducer {
     private static final Logger LOG = LoggerFactory.getLogger(LocalKafkaProducer.class);
 
+    private static final class Holder {
+        private static final LocalKafkaProducer INSTANCE = new LocalKafkaProducer();
+    }
+
+    public static LocalKafkaProducer getInstance() {
+        return Holder.INSTANCE;
+    }
+
     private final KafkaProducer stringProducer;
     private final KafkaProducer avroProducer;
 
-    public LocalKafkaProducer() {
+    private LocalKafkaProducer() {
         stringProducer = createStringProducer();
         avroProducer = createAvroProducer();
     }

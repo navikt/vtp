@@ -20,14 +20,10 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
 
 import no.nav.foreldrepenger.util.JacksonObjectMapperTestscenario;
 import no.nav.foreldrepenger.util.KeystoreUtils;
-import no.nav.foreldrepenger.vtp.kafkaembedded.LocalKafkaProducer;
 import no.nav.foreldrepenger.vtp.kontrakter.organisasjon.NavAnsattDto;
 import no.nav.foreldrepenger.vtp.kontrakter.organisasjon.NavGruppeDto;
 import no.nav.foreldrepenger.vtp.ldap.LdapServer;
 import no.nav.vtp.ansatt.AnsatteIndeks;
-import no.nav.vtp.arbeidsgiverportal.ArbeidsgiverPortalRepository;
-import no.nav.vtp.arbeidsgiverportal.ArbeidsgiverPortalRepositoryImpl;
-import no.nav.vtp.journalpost.JournalRepositoryImpl;
 
 
 public class MockServer {
@@ -88,23 +84,15 @@ public class MockServer {
     }
 
     private void startWebServer() throws Exception {
-        var journalRepository = JournalRepositoryImpl.getInstance();
-        var fagerPortalRepository = ArbeidsgiverPortalRepositoryImpl.getInstance();
-
-        addRestServices(journalRepository, fagerPortalRepository);
-
+        addRestServices();
         startServer();
     }
 
-    private void addRestServices(JournalRepositoryImpl journalRepository, ArbeidsgiverPortalRepository fagerPortalRepository) {
-        var config = new ApplicationConfigJersey()
-                .setup(new LocalKafkaProducer(),
-                        journalRepository,
-                        fagerPortalRepository);
-
+    private void addRestServices() {
         var context = new ServletContextHandler();
         context.setContextPath(getContextPath());
-        var jerseyServlet = new ServletHolder(new ServletContainer(config));
+        var jerseyServlet = new ServletHolder(ServletContainer.class);
+        jerseyServlet.setInitParameter("jakarta.ws.rs.Application", ApplicationConfigJersey.class.getName());
         jerseyServlet.setInitOrder(1);
         context.addServlet(jerseyServlet, "/*");
         server.setHandler(context);
