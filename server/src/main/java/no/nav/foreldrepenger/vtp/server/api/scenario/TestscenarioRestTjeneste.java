@@ -24,10 +24,6 @@ import no.nav.vtp.person.ident.PersonIdent;
 @Path("/api/testscenarios/v2")
 public class TestscenarioRestTjeneste {
 
-    public TestscenarioRestTjeneste() {
-        //CDI
-    }
-
     @POST
     @Path("/personer")
     @Consumes(MediaType.APPLICATION_JSON)

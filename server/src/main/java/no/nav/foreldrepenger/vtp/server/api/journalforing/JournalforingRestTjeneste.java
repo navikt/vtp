@@ -12,7 +12,6 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import no.nav.dokarkiv.JournalforingHendelseSender;
 import no.nav.foreldrepenger.vtp.kafkaembedded.LocalKafkaProducer;
@@ -21,6 +20,7 @@ import no.nav.foreldrepenger.vtp.kontrakter.journalpost.JournalpostModell;
 import no.nav.foreldrepenger.vtp.kontrakter.journalpost.koder.DokumenttypeId;
 import no.nav.foreldrepenger.vtp.kontrakter.journalpost.koder.Journalstatus;
 import no.nav.vtp.journalpost.JournalRepository;
+import no.nav.vtp.journalpost.JournalRepositoryImpl;
 
 @Path("/api/journalforing")
 public class JournalforingRestTjeneste {
@@ -33,11 +33,7 @@ public class JournalforingRestTjeneste {
     private static final String SAKSNUMMER = "saksnummer";
     private static final String JOURNALSTATUS = "journalstatus";
 
-    @Context
-    private LocalKafkaProducer localKafkaProducer;
-
-    @Context
-    private JournalRepository journalRepository;
+    private final JournalRepository journalRepository = JournalRepositoryImpl.getInstance();
 
     @POST
     @Path("/journalfor")
@@ -49,7 +45,7 @@ public class JournalforingRestTjeneste {
         LOG.info("Oppretter journalpost for bruker: {}, JournalpostId: {}", journalpostModell.getAvsenderFnr(), journalpostId);
         var instansiertJournalpostModell = journalRepository.finnJournalpostMedJournalpostId(journalpostId).orElseThrow();
 
-        var journalforingHendelseSender = new JournalforingHendelseSender(localKafkaProducer);
+        var journalforingHendelseSender = new JournalforingHendelseSender(LocalKafkaProducer.getInstance());
         journalforingHendelseSender.leggTilJournalføringHendelsePåKafka(instansiertJournalpostModell);
 
         return new JournalforingResultatDto(journalpostId);

@@ -18,7 +18,6 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import no.nav.foreldrepenger.vtp.kafkaembedded.LocalKafkaProducer;
@@ -56,13 +55,6 @@ public class PdlLeesahRestTjeneste {
     private static final String ENDRINGSTYPE = "endringstype";
     private static final String TIDLIGERE_HENDELSE_ID = "tidligereHendelseId";
     private static final String LEESAH_TOPIC = Optional.ofNullable(System.getenv("KAFKA_PDL_LEESAH_TOPIC")).orElse("aapen-person-pdl-leesah-v1-vtp");
-
-    @Context
-    private LocalKafkaProducer localKafkaProducer;
-
-    public PdlLeesahRestTjeneste() {
-    }
-
 
     @POST
     @Produces(MediaType.APPLICATION_JSON)
@@ -177,7 +169,7 @@ public class PdlLeesahRestTjeneste {
 
 
     public void sendHendelsePåKafka(GenericData.Record rekord) {
-        localKafkaProducer.sendMelding(LEESAH_TOPIC, rekord);
+        LocalKafkaProducer.getInstance().sendMelding(LEESAH_TOPIC, rekord);
     }
 
     private void produserDødshendelse(DødshendelseDto dødshendelseDto) {

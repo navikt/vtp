@@ -14,21 +14,20 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import no.nav.vtp.arbeidsgiverportal.BeskjedModell;
 import no.nav.vtp.arbeidsgiverportal.OppgaveModell;
 import no.nav.vtp.arbeidsgiverportal.SakModell;
 import no.nav.vtp.arbeidsgiverportal.ArbeidsgiverPortalRepository;
+import no.nav.vtp.arbeidsgiverportal.ArbeidsgiverPortalRepositoryImpl;
 
 @Path("/api/fager")
 public class FagerPortalRestTjeneste {
 
     private static final Logger LOG = LoggerFactory.getLogger(FagerPortalRestTjeneste.class);
 
-    @Context
-    private ArbeidsgiverPortalRepository arbeidsgiverPortalRepository;
+    private final ArbeidsgiverPortalRepository arbeidsgiverPortalRepository = ArbeidsgiverPortalRepositoryImpl.getInstance();
 
     @GET
     @Path("/portal")
