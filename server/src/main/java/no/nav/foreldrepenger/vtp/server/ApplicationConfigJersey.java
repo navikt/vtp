@@ -1,15 +1,9 @@
 package no.nav.foreldrepenger.vtp.server;
 
-import static java.util.logging.Level.FINE;
-import static org.glassfish.jersey.logging.LoggingFeature.Verbosity.PAYLOAD_ANY;
-
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-import org.glassfish.hk2.utilities.binding.AbstractBinder;
-import org.glassfish.jersey.logging.LoggingFeature;
-import org.glassfish.jersey.server.ResourceConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,6 +14,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.container.ContainerResponseFilter;
+import jakarta.ws.rs.core.Application;
 import jakarta.ws.rs.core.Configuration;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Feature;
@@ -42,7 +37,6 @@ import no.nav.foreldrepenger.fpwsproxy.oppdrag.FpWsProxySimuleringOppdragMock;
 import no.nav.foreldrepenger.fpwsproxy.tilbakekreving.FpWsProxyTilbakekrevingMock;
 import no.nav.foreldrepenger.sokos.simulering.SokosSimuleringMock;
 import no.nav.foreldrepenger.sokos.tilbakekreving.SokosTilbakekrevingMock;
-import no.nav.foreldrepenger.vtp.kafkaembedded.LocalKafkaProducer;
 import no.nav.foreldrepenger.vtp.server.api.hendelser.TilbakekrevingKonsistensTjeneste;
 import no.nav.foreldrepenger.vtp.server.api.hendelser.YtelsevedtakRestTjeneste;
 import no.nav.foreldrepenger.vtp.server.api.journalforing.JournalforingRestTjeneste;
@@ -78,38 +72,29 @@ import no.nav.tjeneste.virksomhet.spokelse.rest.SpøkelseMock;
 import no.nav.vtp.DummyRestTjeneste;
 import no.nav.vtp.DummyRestTjenesteBoolean;
 import no.nav.vtp.DummyRestTjenesteFile;
-import no.nav.vtp.arbeidsgiverportal.ArbeidsgiverPortalRepository;
 import no.nav.vtp.brreg.BrregMock;
 import no.nav.vtp.inntektskomponenten.InntektskomponentV2REST;
-import no.nav.vtp.journalpost.JournalRepository;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.jakarta.rs.base.DatabindExceptionMapper;
 import tools.jackson.jakarta.rs.base.StreamReadExceptionMapper;
 import tools.jackson.jakarta.rs.json.JacksonJsonProvider;
 
 @ApplicationPath(ApplicationConfigJersey.API_URI)
-public class ApplicationConfigJersey extends ResourceConfig {
+public class ApplicationConfigJersey extends Application {
 
     public static final String API_URI = "/rest";
 
-    public ApplicationConfigJersey() {
-        setApplicationName("VTP");
-        packages("no.nav", "com.fasterxml.jackson.jaxrs.json");
-        register(new LoggingFeature(java.util.logging.Logger.getLogger(getClass().getName()), FINE, PAYLOAD_ANY, 10000));
-        registerClasses(registerClasses());
-    }
-
-    public static Set<Class<?>> registerClasses() {
+    @Override
+    public Set<Class<?>> getClasses() {
         Set<Class<?>> classes = new HashSet<>();
         // funksjonelle mocks for rest
         classes.add(SigrunMock.class);
-        classes.add(JournalpostMock.class);
         classes.add(InfotrygdMock.class);
         classes.add(ArbeidsfordelingRestMock.class);
         classes.add(TestscenarioRestTjeneste.class);
         classes.add(JournalforingRestTjeneste.class);
+        classes.add(JournalpostMock.class);
         classes.add(SafMock.class);
-        classes.add(PdlLeesahRestTjeneste.class);
         classes.add(InntektskomponentV2REST.class);
         classes.add(DummyRestTjeneste.class);
         classes.add(DummyRestTjenesteFile.class);
@@ -138,8 +123,6 @@ public class ApplicationConfigJersey extends ResourceConfig {
         classes.add(ArbeidsgiverAltinnTilgangerMock.class);
         classes.add(AltinnPlatformMock.class);
         classes.add(FagerMock.class);
-
-        // Arbeidsgiver portal mock
         classes.add(FagerPortalRestTjeneste.class);
 
         // tekniske ting
@@ -155,12 +138,13 @@ public class ApplicationConfigJersey extends ResourceConfig {
         classes.add(VtpJacksonFeature.class);
         classes.add(MyExceptionMapper.class);
         classes.add(CorsFilter.class); // todo legg på en sjekk på om man kjører på localhost, fjern hvis man er deployed
-        classes.add(KafkaRestTjeneste.class);
-        classes.add(YtelsevedtakRestTjeneste.class);
 
+        classes.add(KafkaRestTjeneste.class);
+        classes.add(PdlLeesahRestTjeneste.class);
+        classes.add(YtelsevedtakRestTjeneste.class);
         classes.add(TilbakekrevingKonsistensTjeneste.class);
 
-        return classes;
+        return Set.copyOf(classes);
     }
 
     public static String getFullURL(HttpServletRequest request) {
@@ -172,20 +156,6 @@ public class ApplicationConfigJersey extends ResourceConfig {
         } else {
             return requestURL.append('?').append(queryString).toString();
         }
-    }
-
-    public ApplicationConfigJersey setup(LocalKafkaProducer localKafkaProducer,
-                                         JournalRepository journalRepository,
-                                         ArbeidsgiverPortalRepository fagerPortalRepository) {
-        register(new AbstractBinder() {
-            @Override
-            protected void configure() {
-                bind(journalRepository).to(JournalRepository.class);
-                bind(fagerPortalRepository).to(ArbeidsgiverPortalRepository.class);
-                bind(localKafkaProducer).to(LocalKafkaProducer.class);
-            }
-        });
-        return this;
     }
 
     public static class VtpJacksonFeature implements Feature {
@@ -210,10 +180,6 @@ public class ApplicationConfigJersey extends ResourceConfig {
     @Provider
     @Produces(MediaType.APPLICATION_JSON)
     public static class JacksonConfigResolver implements ContextResolver<JsonMapper> {
-        public JacksonConfigResolver() {
-            //CDI
-        }
-
         @Override
         public JsonMapper getContext(Class<?> type) {
             return no.nav.foreldrepenger.util.JacksonObjectMapperTestscenario.getJsonMapper();

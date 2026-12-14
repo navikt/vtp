@@ -8,7 +8,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
@@ -23,7 +22,6 @@ import no.nav.person.pdl.leesah.Endringstype;
 import no.nav.vtp.PersonBuilder;
 import no.nav.vtp.person.PersonRepository;
 
-@Disabled
 @ExtendWith(MockitoExtension.class)
 class HendelseTest {
 
